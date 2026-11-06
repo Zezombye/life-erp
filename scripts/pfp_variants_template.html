@@ -1,0 +1,1335 @@
+<!doctype html>
+<!-- Template for pfp_variants.html, which make_pfp_variants.py generates by filling in the __PLACEHOLDERS__ -->
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Pfp variants</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+        }
+
+        body {
+            background: #1e1f22;
+            color: #dbdee1;
+            font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        #controls {
+            width: 360px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 20px;
+            background: #2b2d31;
+        }
+
+        h1 {
+            font-size: 18px;
+            margin: 0 0 4px;
+        }
+
+        h2 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #949ba4;
+            margin: 20px 0 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #presets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+        }
+
+        .preset {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 6px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            background: none;
+            color: inherit;
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .preset:hover {
+            background: #35373c;
+        }
+
+        .preset.active {
+            border-color: #5865f2;
+            background: #35373c;
+        }
+
+        .swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .target-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        #target-swatch,
+        #shoulder-swatch {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .text-input {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            background: #1e1f22;
+            border: 1px solid #1e1f22;
+            color: inherit;
+            font: 13px monospace;
+            padding: 6px 8px;
+            border-radius: 4px;
+        }
+
+        .text-input.invalid {
+            border-color: #f23f43;
+        }
+
+        #decoration-error {
+            color: #f23f43;
+            white-space: pre-wrap;
+        }
+
+        .slider {
+            display: grid;
+            grid-template-columns: 72px 1fr 44px;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        .slider output {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            color: #949ba4;
+            font-size: 12px;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: #4e5058;
+            margin: 0;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #1e1f22;
+            cursor: pointer;
+        }
+
+        input[type=range]::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #1e1f22;
+            cursor: pointer;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #949ba4;
+            margin: 4px 0 0;
+        }
+
+        /* One column per card (grid-template-columns is set by buildUi()), all as wide as the widest one */
+        #methods {
+            flex: 1;
+            min-width: 0;
+            display: grid;
+            gap: 12px;
+            padding: 16px;
+            overflow-x: auto;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            background: #323339;
+            border-radius: 8px;
+            padding: 12px 16px 16px;
+        }
+
+        .card h3 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: help;
+        }
+
+        .card button {
+            margin-top: auto;
+            align-self: stretch;
+            background: #5865f2;
+            color: #fff;
+            border: 0;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .card button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        /* Sizes from biggest to smallest. The gap leaves room for the decorations, which overflow the avatar by 10% on each side */
+        .previews {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .avatar {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .avatar .pfp {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+        }
+
+        .avatar .decoration {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        body:not(.decorated) .avatar .decoration {
+            display: none;
+        }
+
+        /* Like Discord, the decoration only animates on hover */
+        .card:hover .decoration.static,
+        .card:not(:hover) .decoration.animated {
+            visibility: hidden;
+        }
+
+        .checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .checkbox input {
+            margin: 0;
+            accent-color: #5865f2;
+        }
+
+        #error {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            background: #f23f43;
+            color: #fff;
+            padding: 8px 12px;
+            margin: 0;
+            white-space: pre-wrap;
+            font: 12px monospace;
+        }
+    </style>
+</head>
+
+<body>
+    <aside id="controls">
+        <div id="presets"></div>
+
+        <h2>Target color <span id="target-label"></span></h2>
+        <div class="target-row">
+            <div id="target-swatch"></div><input id="hex" class="text-input" spellcheck="false" autocomplete="off">
+        </div>
+        <label class="slider"><span>Hue</span><input type="range" id="hue" min="0" max="360" step="any"><output id="hue-value"></output></label>
+        <label class="slider"><span>Saturation</span><input type="range" id="saturation" min="0" max="100" step="any"><output id="saturation-value"></output></label>
+        <label class="slider"><span>Lightness</span><input type="range" id="lightness" min="0" max="100" step="any"><output id="lightness-value"></output></label>
+        <p class="hint">OKHSL. On a gradient preset (fire), moving these switches to a single color.</p>
+
+        <h2><span>Shoulder target (hue_map)</span><label class="checkbox"><input type="checkbox" id="shoulder-auto">auto</label></h2>
+        <div class="target-row">
+            <div id="shoulder-swatch"></div><input id="shoulder-hex" class="text-input" spellcheck="false" autocomplete="off">
+        </div>
+        <label class="slider"><span>Hue</span><input type="range" id="shoulder-hue" min="0" max="360" step="any"><output id="shoulder-hue-value"></output></label>
+        <label class="slider"><span>Saturation</span><input type="range" id="shoulder-saturation" min="0" max="100" step="any"><output id="shoulder-saturation-value"></output></label>
+        <label class="slider"><span>Lightness</span><input type="range" id="shoulder-lightness" min="0" max="100" step="any"><output id="shoulder-lightness-value"></output></label>
+        <p class="hint">hue_map maps the cyan parts (shoulders, sparkles) to this color: the shoulder color #71e9fa becomes exactly it. Auto: the target's hue, which makes hue_map the same as oklch_set_hue.</p>
+
+        <h2>Tone</h2>
+        <label class="slider"><span>Lightness</span><input type="range" id="tone-lightness" min="0.3" max="3" step="0.01"><output id="tone-lightness-value"></output></label>
+        <label class="slider"><span>Chroma</span><input type="range" id="tone-chroma" min="0" max="2" step="0.01"><output id="tone-chroma-value"></output></label>
+        <p class="hint">Applied after the method. Lightness is an exponent on OKLCH lightness (&gt; 1 darkens, black and white stay put), chroma a multiplier.</p>
+
+        <h2><label class="checkbox"><input type="checkbox" id="exact">Exact at default</label></h2>
+        <label class="slider"><span>Fade</span><input type="range" id="exact-fade" min="5" max="180" step="1"><output id="exact-fade-value"></output></label>
+        <p class="hint">The methods replace the pfp's hue variation (eg. the cyan shoulders) by design, so none can recreate it. Their exact variants return the original at the default color, rotate the whole pfp near it, and blend into the method as the hue moves away, fully once it's "Fade" degrees away. Saturation and lightness then act relative to the default color.</p>
+
+        <h2><label class="checkbox"><input type="checkbox" id="decoration-enabled">Discord decoration</label></h2>
+        <input id="decoration" class="text-input" spellcheck="false" autocomplete="off" placeholder="ID or collectibles-shop URL">
+        <p class="hint">Eg. 1324454240806109284 or https://cdn.discordapp.com/media/v1/collectibles-shop/1324454240806109284/static. Static, animated while hovering a column.</p>
+        <p class="hint" id="decoration-error"></p>
+    </aside>
+    <main id="methods"></main>
+
+    <script>
+        "use strict";
+
+        const SOURCE_PNG = "data:image/png;base64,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";
+        // The colors the Python script renders
+        const PYTHON_PRESETS = __PRESETS__;
+        // Extra presets for this page only, lightness and chroma default to 1 (kept JSON-compatible)
+        const EXTRA_PRESETS = {
+            "ice_blue": { "hex": "#a5d8ff", "lightness": 0.8, "chroma": 0.8 },
+            "baby_blue": { "hex": "#89cff0", "lightness": 0.85 },
+            "powder_blue": { "hex": "#b0c4de", "lightness": 0.85, "chroma": 0.5 },
+            "sky_blue": { "hex": "#38bdf8" },
+            "cyan": { "hex": "#06b6d4" },
+            "turquoise": { "hex": "#40e0d0", "lightness": 0.9 },
+            "cerulean": { "hex": "#007ba7", "lightness": 1.2 },
+            "light_blue": { "hex": "#60a5fa" },
+            "azure": { "hex": "#007fff", "chroma": 1.2 },
+            "electric_blue": { "hex": "#2563eb", "chroma": 1.5 },
+            "cornflower": { "hex": "#6495ed", "chroma": 0.9 },
+            "steel_blue": { "hex": "#4682b4", "lightness": 1.1, "chroma": 0.6 },
+            "denim": { "hex": "#1560bd", "lightness": 1.3, "chroma": 0.7 },
+            "royal_blue": { "hex": "#4169e1", "lightness": 1.2 },
+            "cobalt": { "hex": "#0047ab", "lightness": 1.4 },
+            "sapphire": { "hex": "#0f52ba", "lightness": 1.4, "chroma": 1.2 },
+            "navy": { "hex": "#1e3a8a", "lightness": 1.8, "chroma": 0.9 },
+            "midnight_blue": { "hex": "#191970", "lightness": 2.2, "chroma": 0.8 },
+            "periwinkle": { "hex": "#8c9eff", "lightness": 0.85, "chroma": 0.8 },
+            "lilac": { "hex": "#c8a2c8", "lightness": 0.8, "chroma": 0.6 },
+            "plum": { "hex": "#8e4585", "lightness": 1.3, "chroma": 0.8 },
+            "mauve": { "hex": "#b784a7", "chroma": 0.5 },
+            "hot_pink": { "hex": "#ff69b4", "chroma": 1.2 },
+            "rose": { "hex": "#f43f5e", "lightness": 1.1 },
+            "burgundy": { "hex": "#800020", "lightness": 1.8 },
+            "maroon": { "hex": "#7f1d1d", "lightness": 2, "chroma": 0.9 },
+            "peach": { "hex": "#ffb07c", "lightness": 0.8, "chroma": 0.8 },
+            "copper": { "hex": "#b87333", "lightness": 1.3 },
+            "bronze": { "hex": "#cd7f32", "lightness": 1.2, "chroma": 0.8 },
+            "brown": { "hex": "#7b3f00", "lightness": 1.7, "chroma": 0.7 },
+            "sepia": { "hex": "#704214", "chroma": 0.45 },
+            "cream": { "hex": "#fff5d6", "lightness": 0.6, "chroma": 0.4 },
+            "olive": { "hex": "#808000", "lightness": 1.4, "chroma": 0.7 },
+            "chartreuse": { "hex": "#7fff00", "lightness": 0.85 },
+            "forest_green": { "hex": "#228b22", "lightness": 1.5 },
+            "sage": { "hex": "#9caf88", "chroma": 0.4 },
+            "emerald": { "hex": "#10b981", "lightness": 1.2 },
+            "jade": { "hex": "#00a86b", "lightness": 1.1 },
+            "snow": { "hex": "#808080", "lightness": 0.5, "chroma": 0 },
+            "ice": { "hex": ["#0c1e4a", "#1d4ed8", "#38bdf8", "#a5f3fc", "#f0f9ff"] },
+            "ocean": { "hex": ["#042f2e", "#0f766e", "#06b6d4", "#67e8f9", "#ecfeff"] },
+            "galaxy": { "hex": ["#1e1b4b", "#4c1d95", "#a21caf", "#f472b6", "#fde4f2"] },
+            "sunset": { "hex": ["#4c1d95", "#be185d", "#f97316", "#fbbf24", "#fef3c7"] },
+            "aurora": { "hex": ["#0f172a", "#0d9488", "#22c55e", "#a78bfa", "#f5f3ff"] }
+        };
+        // hue_map shoulder targets of the presets (see shoulderMapping()), the others use auto
+        const PRESET_SHOULDERS = {
+            // The original cyan shoulder's chroma, at the brightest lightness purple can have it
+            "purple": "#dab5ff",
+        };
+        const HUE_SPREAD = __HUE_SPREAD__;
+        const PREVIEW_SIZE = 120;
+        // While dragging a slider, previews are rendered at this size (4x fewer pixels), then at PREVIEW_SIZE once it stops
+        const DRAG_PREVIEW_SIZE = 60;
+        const FULL_RENDER_DELAY_MS = 150;
+        const DISPLAY_SIZES = [120, 80, 37.5];
+        const DEFAULT_EXACT_FADE_DEGREES = 45;
+        const DEFAULT_PRESET = "default";
+        // The "default" preset is the pfp's mean hue with this OKHSL saturation and lightness, which bring color_blend and gradient_map closest
+        // to the original (the other methods only use the hue)
+        const DEFAULT_PRESET_SATURATION = 0.65;
+        const DEFAULT_PRESET_LIGHTNESS = 0.55;
+        // Discord draws avatar decorations at 1.2x the avatar size, centered on it
+        const DECORATION_SCALE = 1.2;
+        const DECORATION_VARIANTS = ["static", "animated"];
+        const DEFAULT_DECORATION = "1324454240806109284";
+        const DECORATION_STORAGE_KEY = "pfp_variants_decoration";
+        const DECORATION_ENABLED_STORAGE_KEY = "pfp_variants_decoration_enabled";
+
+        window.addEventListener("error", event => showError(event.error ?? event.message));
+        window.addEventListener("unhandledrejection", event => showError(event.reason));
+
+        function showError(error) {
+            const pre = document.getElementById("error") ?? document.body.appendChild(Object.assign(document.createElement("pre"), { id: "error" }));
+            pre.textContent += String(error?.stack ?? error) + "\n";
+        }
+
+        // ---------- Color math (ports of make_pfp_variants.py: colors are sRGB in [0, 1], hues in degrees) ----------
+
+        const clip01 = x => Math.min(1, Math.max(0, x));
+        const mod = (a, n) => ((a % n) + n) % n;
+
+        function hexToRgb(hex) {
+            return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+        }
+
+        function rgbToHex(rgb) {
+            return "#" + rgb.map(c => Math.round(clip01(c) * 255).toString(16).padStart(2, "0")).join("");
+        }
+
+        function srgbToLinear(c) {
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        }
+
+        function linearToSrgb(c) {
+            return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.max(c, 0) ** (1 / 2.4) - 0.055;
+        }
+
+        // OKLab from https://bottosson.github.io/posts/oklab/
+        function linearSrgbToOklab(r, g, b) {
+            const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+            const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+            const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+            return [
+                0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+            ];
+        }
+
+        function oklabToLinearSrgb(L, a, b) {
+            // Cubed by multiplying, as ** 3 is much slower and this is the hottest function
+            const l_ = L + 0.3963377774 * a + 0.2158037573 * b, l = l_ * l_ * l_;
+            const m_ = L - 0.1055613458 * a - 0.0638541728 * b, m = m_ * m_ * m_;
+            const s_ = L - 0.0894841775 * a - 1.2914855480 * b, s = s_ * s_ * s_;
+            return [
+                4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+            ];
+        }
+
+        function rgbToOklch(r, g, b) {
+            const [L, A, B] = linearSrgbToOklab(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b));
+            return [L, Math.hypot(A, B), mod(Math.atan2(B, A) * 180 / Math.PI, 360)];
+        }
+
+        function oklchToRgbUnclipped(L, C, h) {
+            const rad = h * Math.PI / 180;
+            const [r, g, b] = oklabToLinearSrgb(L, C * Math.cos(rad), C * Math.sin(rad));
+            return [linearToSrgb(r), linearToSrgb(g), linearToSrgb(b)];
+        }
+
+        function inGamut(rgb) {
+            return rgb.every(c => c >= -1e-6 && c <= 1 + 1e-6);
+        }
+
+        function searchMaxChroma(L, h) {
+            let lo = 0, hi = 0.5;
+            for (let i = 0; i < 20; i++) {
+                const mid = (lo + hi) / 2;
+                if (inGamut(oklchToRgbUnclipped(L, mid, h))) lo = mid;
+                else hi = mid;
+            }
+            return lo;
+        }
+
+        // Same lightness x hue table as the Python script, bilinearly interpolated
+        const MAX_CHROMA_L_STEPS = 256;
+        const MAX_CHROMA_H_STEPS = 360;
+        const MAX_CHROMA_TABLE = new Float64Array((MAX_CHROMA_L_STEPS + 1) * (MAX_CHROMA_H_STEPS + 1));
+        for (let li = 0; li <= MAX_CHROMA_L_STEPS; li++) {
+            for (let hi = 0; hi <= MAX_CHROMA_H_STEPS; hi++) {
+                MAX_CHROMA_TABLE[li * (MAX_CHROMA_H_STEPS + 1) + hi] = searchMaxChroma(li / MAX_CHROMA_L_STEPS, hi * 360 / MAX_CHROMA_H_STEPS);
+            }
+        }
+
+        function maxChroma(L, h) {
+            const l = clip01(L) * MAX_CHROMA_L_STEPS;
+            const hh = mod(h, 360) * MAX_CHROMA_H_STEPS / 360;
+            const l0 = Math.min(Math.floor(l), MAX_CHROMA_L_STEPS - 1);
+            const h0 = Math.min(Math.floor(hh), MAX_CHROMA_H_STEPS - 1);
+            const fl = l - l0, fh = hh - h0, w = MAX_CHROMA_H_STEPS + 1, t = MAX_CHROMA_TABLE, i = l0 * w + h0;
+            return t[i] * (1 - fl) * (1 - fh) + t[i + w] * fl * (1 - fh) + t[i + 1] * (1 - fl) * fh + t[i + w + 1] * fl * fh;
+        }
+
+        // Out-of-gamut colors get their chroma reduced until they fit in sRGB, keeping lightness and hue
+        function oklchToRgb(L, C, h) {
+            let rgb = oklchToRgbUnclipped(L, C, h);
+            if (!inGamut(rgb)) rgb = oklchToRgbUnclipped(L, Math.min(C, maxChroma(L, h)), h);
+            return rgb.map(clip01);
+        }
+
+        function rgbToHsv(r, g, b) {
+            const max = Math.max(r, g, b), delta = max - Math.min(r, g, b);
+            let h = 0;
+            if (delta > 0) {
+                if (r === max) h = (g - b) / delta;
+                else if (g === max) h = 2 + (b - r) / delta;
+                else h = 4 + (r - g) / delta;
+                h = mod(h * 60, 360);
+            }
+            return [h, max > 0 ? delta / max : 0, max];
+        }
+
+        function hsvToRgb(h, s, v) {
+            h /= 60;
+            const i = mod(Math.floor(h), 6), f = h - Math.floor(h);
+            const p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
+            return [[v, q, p, p, t, v][i], [t, v, v, q, p, p][i], [p, p, t, v, v, q][i]];
+        }
+
+        // W3C compositing blend modes (https://www.w3.org/TR/compositing-1/#blendingnonseparable)
+        const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+        const sat = c => Math.max(...c) - Math.min(...c);
+
+        function clipColor(c) {
+            const l = lum(c), n = Math.min(...c), x = Math.max(...c);
+            if (n < 0) c = c.map(v => l + (v - l) * l / (l - n));
+            if (x > 1) c = c.map(v => l + (v - l) * (1 - l) / (x - l));
+            return c;
+        }
+
+        function setLum(c, l) {
+            const d = l - lum(c);
+            return clipColor(c.map(v => v + d));
+        }
+
+        function setSat(c, s) {
+            const cmin = Math.min(...c), range = Math.max(...c) - cmin;
+            return range > 0 ? c.map(v => (v - cmin) * s / range) : [0, 0, 0];
+        }
+
+        // OKHSL from https://bottosson.github.io/posts/colorpicker/ (h, s, l in [0, 1])
+        function toe(x) {
+            const k1 = 0.206, k2 = 0.03, k3 = (1 + k1) / (1 + k2);
+            return 0.5 * (k3 * x - k1 + Math.sqrt((k3 * x - k1) * (k3 * x - k1) + 4 * k2 * k3 * x));
+        }
+
+        function toeInv(x) {
+            const k1 = 0.206, k2 = 0.03, k3 = (1 + k1) / (1 + k2);
+            return (x * x + k1 * x) / (k3 * (x + k2));
+        }
+
+        // Max saturation (S = C/L) that fits in sRGB for a hue, a and b normalized so that a² + b² = 1
+        function computeMaxSaturation(a, b) {
+            let k0, k1, k2, k3, k4, wl, wm, ws;
+            if (-1.88170328 * a - 0.80936493 * b > 1) {
+                [k0, k1, k2, k3, k4] = [1.19086277, 1.76576728, 0.59662641, 0.75515197, 0.56771245];
+                [wl, wm, ws] = [4.0767416621, -3.3077115913, 0.2309699292];
+            } else if (1.81444104 * a - 1.19445276 * b > 1) {
+                [k0, k1, k2, k3, k4] = [0.73956515, -0.45954404, 0.08285427, 0.12541070, 0.14503204];
+                [wl, wm, ws] = [-1.2684380046, 2.6097574011, -0.3413193965];
+            } else {
+                [k0, k1, k2, k3, k4] = [1.35733652, -0.00915799, -1.15130210, -0.50559606, 0.00692167];
+                [wl, wm, ws] = [-0.0041960863, -0.7034186147, 1.7076147010];
+            }
+            let S = k0 + k1 * a + k2 * b + k3 * a * a + k4 * a * b;
+            // One step of Halley's method
+            const kl = 0.3963377774 * a + 0.2158037573 * b;
+            const km = -0.1055613458 * a - 0.0638541728 * b;
+            const ks = -0.0894841775 * a - 1.2914855480 * b;
+            const l_ = 1 + S * kl, m_ = 1 + S * km, s_ = 1 + S * ks;
+            const l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
+            const ldS = 3 * kl * l_ * l_, mdS = 3 * km * m_ * m_, sdS = 3 * ks * s_ * s_;
+            const ldS2 = 6 * kl * kl * l_, mdS2 = 6 * km * km * m_, sdS2 = 6 * ks * ks * s_;
+            const f = wl * l + wm * m + ws * s;
+            const f1 = wl * ldS + wm * mdS + ws * sdS;
+            const f2 = wl * ldS2 + wm * mdS2 + ws * sdS2;
+            return S - f * f1 / (f1 * f1 - 0.5 * f * f2);
+        }
+
+        function findCusp(a, b) {
+            const S = computeMaxSaturation(a, b);
+            const rgb = oklabToLinearSrgb(1, S * a, S * b);
+            const L = Math.cbrt(1 / Math.max(...rgb));
+            return [L, L * S];
+        }
+
+        // Intersection of the line L = L0 * (1 - t) + t * L1, C = t * C1 with the sRGB gamut
+        function findGamutIntersection(a, b, L1, C1, L0, cusp) {
+            if (((L1 - L0) * cusp[1] - (cusp[0] - L0) * C1) <= 0) {
+                return cusp[1] * L0 / (C1 * cusp[0] + cusp[1] * (L0 - L1));
+            }
+            let t = cusp[1] * (L0 - 1) / (C1 * (cusp[0] - 1) + cusp[1] * (L0 - L1));
+            // One step of Halley's method on each channel
+            const dL = L1 - L0, dC = C1;
+            const kl = 0.3963377774 * a + 0.2158037573 * b;
+            const km = -0.1055613458 * a - 0.0638541728 * b;
+            const ks = -0.0894841775 * a - 1.2914855480 * b;
+            const ldt = dL + dC * kl, mdt = dL + dC * km, sdt = dL + dC * ks;
+            const L = L0 * (1 - t) + t * L1, C = t * C1;
+            const l_ = L + C * kl, m_ = L + C * km, s_ = L + C * ks;
+            const l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
+            const l1 = 3 * ldt * l_ * l_, m1 = 3 * mdt * m_ * m_, s1 = 3 * sdt * s_ * s_;
+            const l2 = 6 * ldt * ldt * l_, m2 = 6 * mdt * mdt * m_, s2 = 6 * sdt * sdt * s_;
+            const step = (wl, wm, ws) => {
+                const f = wl * l + wm * m + ws * s - 1, f1 = wl * l1 + wm * m1 + ws * s1, f2 = wl * l2 + wm * m2 + ws * s2;
+                const u = f1 / (f1 * f1 - 0.5 * f * f2);
+                return u >= 0 ? -f * u : Number.MAX_VALUE;
+            };
+            return t + Math.min(
+                step(4.0767416621, -3.3077115913, 0.2309699292),
+                step(-1.2684380046, 2.6097574011, -0.3413193965),
+                step(-0.0041960863, -0.7034186147, 1.7076147010),
+            );
+        }
+
+        function getCs(L, a, b) {
+            const cusp = findCusp(a, b);
+            const Cmax = findGamutIntersection(a, b, L, 1, L, cusp);
+            const STmax = [cusp[1] / cusp[0], cusp[1] / (1 - cusp[0])];
+            const Smid = 0.11516993 + 1 / (7.44778970 + 4.15901240 * b
+                + a * (-2.19557347 + 1.75198401 * b + a * (-2.13704948 - 10.02301043 * b + a * (-4.24894561 + 5.38770819 * b + 4.69891013 * a))));
+            const Tmid = 0.11239642 + 1 / (1.61320320 - 0.68124379 * b
+                + a * (0.40370612 + 0.90148123 * b + a * (-0.27087943 + 0.61223990 * b + a * (0.00299215 - 0.45399568 * b - 0.14661872 * a))));
+            // Scale factor to compensate for the curved part of the gamut shape
+            const k = Cmax / Math.min(L * STmax[0], (1 - L) * STmax[1]);
+            const Cmid = 0.9 * k * Math.sqrt(Math.sqrt(1 / (1 / (L * Smid) ** 4 + 1 / ((1 - L) * Tmid) ** 4)));
+            const C0 = Math.sqrt(1 / (1 / (L * 0.4) ** 2 + 1 / ((1 - L) * 0.8) ** 2));
+            return [C0, Cmid, Cmax];
+        }
+
+        function okhslToRgb(h, s, l) {
+            if (l >= 1) return [1, 1, 1];
+            if (l <= 0) return [0, 0, 0];
+            const a = Math.cos(2 * Math.PI * h), b = Math.sin(2 * Math.PI * h);
+            const L = toeInv(l);
+            const [C0, Cmid, Cmax] = getCs(L, a, b);
+            let t, k0, k1, k2;
+            if (s < 0.8) {
+                t = 1.25 * s;
+                k0 = 0;
+                k1 = 0.8 * C0;
+                k2 = 1 - k1 / Cmid;
+            } else {
+                t = 5 * (s - 0.8);
+                k0 = Cmid;
+                k1 = 0.2 * Cmid * Cmid * 1.25 * 1.25 / C0;
+                k2 = 1 - k1 / (Cmax - Cmid);
+            }
+            const C = k0 + t * k1 / (1 - k2 * t);
+            return oklabToLinearSrgb(L, C * a, C * b).map(c => clip01(linearToSrgb(c)));
+        }
+
+        // Returns a null hue for grays, where it's undefined
+        function rgbToOkhsl(r, g, b) {
+            const [L, A, B] = linearSrgbToOklab(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b));
+            const C = Math.hypot(A, B);
+            const l = toe(L);
+            if (C < 1e-6 || l <= 0 || l >= 1) return [null, 0, clip01(l)];
+            const a = A / C, b_ = B / C;
+            const h = 0.5 + 0.5 * Math.atan2(-B, -A) / Math.PI;
+            const [C0, Cmid, Cmax] = getCs(L, a, b_);
+            let s;
+            if (C < Cmid) {
+                const k1 = 0.8 * C0, k2 = 1 - k1 / Cmid;
+                s = 0.8 * C / (k1 + k2 * C);
+            } else {
+                const k1 = 0.2 * Cmid * Cmid * 1.25 * 1.25 / C0, k2 = 1 - k1 / (Cmax - Cmid);
+                s = 0.8 + 0.2 * (C - Cmid) / (k1 + k2 * (C - Cmid));
+            }
+            return [h, s, l];
+        }
+
+        // ---------- Methods: pixel { rgb, lch, swappedLch, target: { rgb, lch, hsvHue } } -> rgb ----------
+
+        // Set from the full resolution source by sourceStatistics(), like the Python script which works on the full resolution image
+        let sourceStats = null;
+
+        function sourceStatistics(pixels) {
+            let sin = 0, cos = 0;
+            const sortedL = new Float64Array(pixels.length);
+            pixels.forEach(({ lch: [L, C, h] }, i) => {
+                sin += Math.sin(h * Math.PI / 180) * C;
+                cos += Math.cos(h * Math.PI / 180) * C;
+                sortedL[i] = L;
+            });
+            sortedL.sort();
+            return { meanHue: mod(Math.atan2(sin, cos) * 180 / Math.PI, 360), sortedL };
+        }
+
+        // Like numpy's default (linear) percentile
+        function percentile(sorted, p) {
+            const position = p / 100 * (sorted.length - 1), i = Math.floor(position);
+            return i + 1 < sorted.length ? sorted[i] + (sorted[i + 1] - sorted[i]) * (position - i) : sorted[i];
+        }
+
+        function interp(x, xs, ys) {
+            if (x <= xs[0]) return ys[0];
+            for (let i = 1; i < xs.length; i++) {
+                if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+            }
+            return ys[ys.length - 1];
+        }
+
+        // shoulder: shoulderMapping() of hue_map's shoulder target, null to use the target's hue
+        function targetInfo(rgb, shoulder = null) {
+            return { rgb, lch: rgbToOklch(...rgb), hsvHue: rgbToHsv(...rgb)[0], shoulder };
+        }
+
+        // Gradient stops (dark to light) placed at evenly spaced lightness percentiles of the source, interpolated in OKLab
+        function makeGradient(hexes) {
+            return {
+                stopLightnesses: hexes.map((_, i) => percentile(sourceStats.sortedL, 100 * i / (hexes.length - 1))),
+                stops: hexes.map(hex => linearSrgbToOklab(...hexToRgb(hex).map(srgbToLinear))),
+            };
+        }
+
+        function gradientColor(gradient, L) {
+            const lab = [0, 1, 2].map(k => interp(L, gradient.stopLightnesses, gradient.stops.map(stop => stop[k])));
+            return oklabToLinearSrgb(...lab).map(c => clip01(linearToSrgb(c)));
+        }
+
+        // Chroma for a new hue, keeping it relative to the most saturated color possible at that lightness
+        function rehueChroma(L, C, h, hue) {
+            const sourceMax = maxChroma(L, h);
+            const relative = sourceMax > 0 ? C / sourceMax : 0;
+            return relative * maxChroma(L, hue);
+        }
+
+        function setHueRelative([L, C, h], hue) {
+            return oklchToRgb(L, rehueChroma(L, C, h, hue), hue);
+        }
+
+        function compressHue(h, targetHue) {
+            const offset = mod(h - sourceStats.meanHue + 180, 360) - 180;
+            return mod(targetHue + offset * HUE_SPREAD, 360);
+        }
+
+        function adjustTone(rgb, lightness, chroma) {
+            if (lightness === 1 && chroma === 1) return rgb;
+            const [L, C, h] = rgbToOklch(...rgb);
+            return oklchToRgb(clip01(L) ** lightness, C * chroma, h);
+        }
+
+        const smoothstep = x => x * x * (3 - 2 * x);
+        const hueDifference = (a, b) => mod(a - b + 180, 360) - 180;
+
+        function relativeChroma(L, C, h) {
+            const max = maxChroma(L, h);
+            return max > 0 ? C / max : 0;
+        }
+
+        // ---------- hue_map: oklch_set_hue, but the cyan parts of the pfp (shoulders, sparkles) get their own target ----------
+
+        // Picked on the pfp: hue_map sends SHOULDER_COLOR exactly to the shoulder target, and pixels between the two hues partly
+        const SKIN_COLOR = "#6daee8";
+        const SHOULDER_COLOR = "#71e9fa";
+        const SKIN_HUE = rgbToOklch(...hexToRgb(SKIN_COLOR))[2];
+        const SHOULDER_LCH = rgbToOklch(...hexToRgb(SHOULDER_COLOR));
+        // Below this chroma (the near white hair), pixels aren't treated as shoulder whatever their hue
+        const SHOULDER_MIN_CHROMA = 0.03;
+        const SHOULDER_FULL_CHROMA = 0.07;
+
+        // 0 at the skin's hue or bluer, 1 at the shoulder's hue or more cyan
+        function shoulderWeight(L, C, h) {
+            const hueWeight = clip01(hueDifference(SKIN_HUE, h) / hueDifference(SKIN_HUE, SHOULDER_LCH[2]));
+            const chromaWeight = clip01((C - SHOULDER_MIN_CHROMA) / (SHOULDER_FULL_CHROMA - SHOULDER_MIN_CHROMA));
+            return smoothstep(hueWeight) * smoothstep(chromaWeight);
+        }
+
+        // What hue_map needs to send SHOULDER_COLOR exactly to the shoulder target rgb
+        function shoulderMapping(rgb) {
+            const [L, C, h] = rgbToOklch(...rgb);
+            const [shoulderL, shoulderC, shoulderH] = SHOULDER_LCH;
+            return {
+                hue: h,
+                lightnessGamma: Math.log(toe(L)) / Math.log(toe(shoulderL)),
+                chromaRatio: relativeChroma(L, C, h) / relativeChroma(shoulderL, shoulderC, shoulderH),
+            };
+        }
+
+        // The shoulder with oklch_set_hue's treatment: hue set to the target's, lightness and relative chroma kept
+        function autoShoulderRgb(targetHue) {
+            const [L, C, h] = SHOULDER_LCH;
+            return setHueRelative([L, C, h], targetHue);
+        }
+
+        // rotation: how the method's exact variant rotates hues near the default color, see ROTATIONS
+        const METHODS = {
+            hsv_set_hue: {
+                description: "HSV hue set to the target, HSV saturation + value kept. Flattens the cyan/blue variation.",
+                rotation: "hsv",
+                recolor: p => {
+                    const [, s, v] = rgbToHsv(...p.rgb);
+                    return hsvToRgb(p.target.hsvHue, s, v);
+                },
+            },
+            oklch_set_hue: {
+                description: "Perceived lightness + saturation (relative to the most saturated color possible) kept, hue set to the target.",
+                rotation: "oklch",
+                recolor: p => setHueRelative(p.lch, p.target.lch[2]),
+            },
+            oklch_compress: {
+                description: "Like oklch_set_hue, but keeps some of the original hue variation around the target hue.",
+                rotation: "oklch",
+                recolor: p => setHueRelative(p.lch, compressHue(p.lch[2], p.target.lch[2])),
+            },
+            oklch_swap_depth: {
+                description: "Lightness + chroma from swapping R and G (darker, richer colored parts), hues from oklch_compress.",
+                rotation: "oklch",
+                recolor: p => oklchToRgb(p.swappedLch[0], p.swappedLch[1], compressHue(p.lch[2], p.target.lch[2])),
+            },
+            color_blend: {
+                description: "Target color layer in Color blend mode: hue + saturation of the target, luminosity of the image.",
+                rotation: "blend",
+                recolor: p => setLum(p.target.rgb, lum(p.rgb)),
+            },
+            hue_blend: {
+                description: "Target color layer in Hue blend mode: hue of the target, saturation + luminosity of the image.",
+                rotation: "blend",
+                recolor: p => setLum(setSat(p.target.rgb, sat(p.rgb)), lum(p.rgb)),
+            },
+            gradient_map: {
+                description: "Lightness mapped onto a black → target → white gradient. Pure black and white, saturation discarded.",
+                rotation: "oklch",
+                recolor: p => {
+                    const L = p.lch[0], targetL = p.target.lch[0];
+                    return p.target.rgb.map(t => L <= targetL ? t * L / targetL : t + (1 - t) * (L - targetL) / (1 - targetL));
+                },
+            },
+            hue_map: {
+                description: "oklch_set_hue, but the cyan parts (shoulders, sparkles) map to their own target color: #71e9fa becomes exactly the shoulder target.",
+                rotation: "oklch",
+                recolor: p => {
+                    const shoulder = p.target.shoulder;
+                    if (!shoulder) return setHueRelative(p.lch, p.target.lch[2]);
+                    const [L, C, h] = p.lch, weight = shoulderWeight(L, C, h);
+                    const mappedL = L + (toeInv(toe(clip01(L)) ** shoulder.lightnessGamma) - L) * weight;
+                    const hue = mod(p.target.lch[2] + hueDifference(shoulder.hue, p.target.lch[2]) * weight, 360);
+                    const relative = relativeChroma(L, C, h) * (1 + (shoulder.chromaRatio - 1) * weight);
+                    return oklchToRgb(mappedL, relative * maxChroma(mappedL, hue), hue);
+                },
+            },
+        };
+
+        // ---------- Exact variants: return the original pfp at the default color ----------
+        //
+        // The methods above throw away each pixel's hue offset from the mean hue (the cyan shoulders are ~40° off), which is what keeps
+        // them from landing back on blue far from the default color, but also why none of them can recreate the original. The exact
+        // variants rotate the whole pfp (offsets included) near the default color, then blend into the method as the target hue moves
+        // away, fully once it's fadeDegrees away. Saturation and lightness are applied relative to the default color.
+
+        // Rotate the hue of a pixel by delta degrees, keeping everything else, in the method's own color model. Returns OKLCH (unclipped)
+        const ROTATIONS = {
+            oklch: (p, delta) => {
+                const [L, C, h] = p.lch, hue = mod(h + delta.oklch, 360);
+                return [L, rehueChroma(L, C, h, hue), hue];
+            },
+            hsv: (p, delta) => {
+                const [h, s, v] = rgbToHsv(...p.rgb);
+                return rgbToOklch(...hsvToRgb(mod(h + delta.hsv, 360), s, v));
+            },
+            // An HSV rotation keeps the min and max channels so the saturation (max - min), only the luminosity has to be restored
+            blend: (p, delta) => {
+                const [h, s, v] = rgbToHsv(...p.rgb);
+                return rgbToOklch(...setLum(hsvToRgb(mod(h + delta.hsv, 360), s, v), lum(p.rgb)).map(clip01));
+            },
+        };
+
+        // reference and target: { hue (degrees), saturation, lightness } in OKHSL
+        function exactParameters(reference, target, fadeDegrees) {
+            const deltaOklch = hueDifference(target.hue, reference.hue);
+            const referenceRgb = okhslToRgb(reference.hue / 360, reference.saturation, reference.lightness);
+            const rotatedRgb = okhslToRgb(target.hue / 360, reference.saturation, reference.lightness);
+            return {
+                delta: { oklch: deltaOklch, hsv: hueDifference(rgbToHsv(...rotatedRgb)[0], rgbToHsv(...referenceRgb)[0]) },
+                weight: smoothstep(Math.min(1, Math.abs(deltaOklch) / fadeDegrees)),
+                saturationRatio: target.saturation / reference.saturation,
+                lightnessGamma: Math.log(target.lightness) / Math.log(reference.lightness),
+            };
+        }
+
+        // rotated: per-pixel cache of the rotated + saturation/lightness adjusted OKLCH, shared by the methods using the same rotation
+        function recolorExact(method, p, parameters, rotated) {
+            const { recolor, rotation } = METHODS[method];
+            const { delta, weight, saturationRatio, lightnessGamma } = parameters;
+            if (weight >= 1) return recolor(p);
+            // At the default color, untouched pixels rather than ones that went through conversions
+            if (delta.oklch === 0 && saturationRatio === 1 && lightnessGamma === 1) return p.rgb;
+            if (!(rotation in rotated)) {
+                const [L, C, h] = delta.oklch === 0 ? p.lch : ROTATIONS[rotation](p, delta);
+                // Lightness through OKHSL's lightness curve, so that it means the same as the slider
+                rotated[rotation] = [toeInv(toe(clip01(L)) ** lightnessGamma), C * saturationRatio, h];
+            }
+            const [L, C, h] = rotated[rotation];
+            if (weight <= 0) return oklchToRgb(L, C, h);
+            const [methodL, methodC, methodH] = rgbToOklch(...recolor(p).map(clip01));
+            return oklchToRgb(L + (methodL - L) * weight, C + (methodC - C) * weight, h + hueDifference(methodH, h) * weight);
+        }
+
+        function okhslOf(rgb, fallbackHue) {
+            const [h, s, l] = rgbToOkhsl(...rgb);
+            return { hue: h === null ? fallbackHue : h * 360, saturation: s, lightness: l };
+        }
+
+        // target: { rgb, okhsl } for a single color or { gradient } for a gradient, plus optionally shoulder: shoulderMapping() for hue_map
+        // tone: { lightness, chroma }
+        // exact: null for the methods, or { reference, fadeDegrees } for their exact variants (see exactParameters())
+        // Returns { method: Uint8ClampedArray of RGBA }
+        function recolor(pixels, methods, target, tone, exact) {
+            const outputs = Object.fromEntries(methods.map(method => [method, new Uint8ClampedArray(pixels.length * 4)]));
+            const shoulder = target.shoulder ?? null;
+            const singleTarget = target.rgb ? targetInfo(target.rgb, shoulder) : null;
+            const singleExact = exact && target.rgb ? exactParameters(exact.reference, target.okhsl, exact.fadeDegrees) : null;
+            for (let i = 0; i < pixels.length; i++) {
+                const pixel = pixels[i];
+                const p = { ...pixel, target: singleTarget ?? targetInfo(gradientColor(target.gradient, pixel.lch[0]), shoulder) };
+                const parameters = exact && (singleExact ?? exactParameters(exact.reference, okhslOf(p.target.rgb, exact.reference.hue), exact.fadeDegrees));
+                const rotated = {};
+                for (const method of methods) {
+                    const recolored = exact ? recolorExact(method, p, parameters, rotated) : METHODS[method].recolor(p);
+                    const rgb = adjustTone(recolored.map(clip01), tone.lightness, tone.chroma);
+                    const out = outputs[method];
+                    out[4 * i] = rgb[0] * 255;
+                    out[4 * i + 1] = rgb[1] * 255;
+                    out[4 * i + 2] = rgb[2] * 255;
+                    out[4 * i + 3] = pixel.alpha;
+                }
+            }
+            return outputs;
+        }
+
+        function preparePixel(r, g, b, alpha) {
+            const rgb = [r, g, b];
+            return { rgb, lch: rgbToOklch(r, g, b), swappedLch: rgbToOklch(g, r, b), alpha };
+        }
+
+        // ---------- UI ----------
+
+        const state = {
+            // "single" uses hue/saturation/lightness (OKHSL), "gradient" uses stops
+            mode: "single",
+            hue: 0,
+            saturation: 0,
+            lightness: 0,
+            stops: [],
+            toneLightness: 1,
+            toneChroma: 1,
+            // hue_map's shoulder target (OKHSL), auto: the target's hue (see autoShoulderRgb())
+            shoulderAuto: true,
+            shoulderHue: 0,
+            shoulderSaturation: 0,
+            shoulderLightness: 0,
+            // Use the exact variants of the methods, see exactParameters()
+            exact: true,
+            exactFade: DEFAULT_EXACT_FADE_DEGREES,
+            // Name of the applied preset, null once a slider is moved
+            preset: null,
+        };
+
+        const $ = id => document.getElementById(id);
+        let fullSource, previewSource, dragPreviewSource, gradient = null;
+        // The "default" preset in OKHSL ({ hue (degrees), saturation, lightness }), the reference of the exact variants
+        let defaultOkhsl;
+        // "default", then PYTHON_PRESETS + EXTRA_PRESETS, see allPresets()
+        let presets;
+
+        // "default" first, then ordered by hue starting from cyan so that the blues are together, with grays then gradients last
+        function allPresets() {
+            for (const name in EXTRA_PRESETS) {
+                if (name in PYTHON_PRESETS) throw new Error(`Preset ${name} is in both PYTHON_PRESETS and EXTRA_PRESETS`);
+            }
+            if ("default" in PYTHON_PRESETS || "default" in EXTRA_PRESETS) throw new Error(`The "default" preset name is reserved`);
+            const defaultHex = rgbToHex(okhslToRgb(defaultOkhsl.hue / 360, defaultOkhsl.saturation, defaultOkhsl.lightness));
+            const order = ({ hex, chroma }) => {
+                if (Array.isArray(hex)) return 1000;
+                const [, C, h] = rgbToOklch(...hexToRgb(hex));
+                return C < 0.03 || chroma === 0 ? 900 : mod(h - 190, 360);
+            };
+            const all = { ...PYTHON_PRESETS, ...EXTRA_PRESETS };
+            for (const name in PRESET_SHOULDERS) {
+                if (!(name in all)) throw new Error(`PRESET_SHOULDERS has ${name}, which isn't a preset`);
+            }
+            const sorted = Object.entries(all)
+                .sort(([, a], [, b]) => order(a) - order(b))
+                .map(([name, preset]) => [name, name in PRESET_SHOULDERS ? { ...preset, shoulder: PRESET_SHOULDERS[name] } : preset]);
+            // The exact OKHSL values rather than the rounded hex, so that the exact variants return the original
+            return Object.fromEntries([["default", { hex: defaultHex, okhsl: defaultOkhsl, shoulder: SHOULDER_COLOR }], ...sorted]);
+        }
+        const cards = {};
+
+        function loadSource(image, size) {
+            const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(image, 0, 0, size, size);
+            const data = ctx.getImageData(0, 0, size, size).data;
+            const pixels = [];
+            for (let i = 0; i < size * size; i++) pixels.push(preparePixel(data[4 * i] / 255, data[4 * i + 1] / 255, data[4 * i + 2] / 255, data[4 * i + 3]));
+            return { size, pixels, dataUrl: canvas.toDataURL() };
+        }
+
+        function currentTarget() {
+            const shoulder = state.shoulderAuto ? null : shoulderMapping(currentShoulderRgb());
+            if (state.mode === "gradient") return { gradient, shoulder };
+            const okhsl = { hue: state.hue, saturation: state.saturation, lightness: state.lightness };
+            return { rgb: okhslToRgb(okhsl.hue / 360, okhsl.saturation, okhsl.lightness), okhsl, shoulder };
+        }
+
+        // Auto on a gradient has no single color (the shoulder follows the gradient's hues), the original shoulder is shown instead
+        function currentShoulderRgb() {
+            if (!state.shoulderAuto) return okhslToRgb(state.shoulderHue / 360, state.shoulderSaturation, state.shoulderLightness);
+            return state.mode === "gradient" ? hexToRgb(SHOULDER_COLOR) : autoShoulderRgb(state.hue);
+        }
+
+        function setShoulderColor(rgb) {
+            const [h, s, l] = rgbToOkhsl(...rgb);
+            state.shoulderAuto = false;
+            if (h !== null) state.shoulderHue = h * 360;
+            state.shoulderSaturation = s;
+            state.shoulderLightness = l;
+        }
+
+        function currentTone() {
+            return { lightness: state.toneLightness, chroma: state.toneChroma };
+        }
+
+        function currentExact() {
+            return state.exact ? { reference: defaultOkhsl, fadeDegrees: state.exactFade } : null;
+        }
+
+        function exportName(method) {
+            const color = state.preset ?? (state.mode === "gradient" ? "custom_gradient" : "custom_" + rgbToHex(currentTarget().rgb).slice(1));
+            return `${color}_${method}${state.exact ? "_exact" : ""}.png`;
+        }
+
+        const css = rgb => rgbToHex(rgb);
+        const gradientCss = (direction, colors) => `linear-gradient(${direction}, ${colors.join(", ")})`;
+
+        function sliderTrack(f) {
+            return gradientCss("to right", Array.from({ length: 13 }, (_, i) => css(f(i / 12))));
+        }
+
+        function syncControls() {
+            const { hue, saturation, lightness } = state;
+            $("hue").value = hue;
+            $("saturation").value = saturation * 100;
+            $("lightness").value = lightness * 100;
+            $("tone-lightness").value = state.toneLightness;
+            $("tone-chroma").value = state.toneChroma;
+            $("hue-value").textContent = `${Math.round(hue)}°`;
+            $("saturation-value").textContent = `${Math.round(saturation * 100)}%`;
+            $("lightness-value").textContent = `${Math.round(lightness * 100)}%`;
+            $("tone-lightness-value").textContent = state.toneLightness.toFixed(2);
+            $("tone-chroma-value").textContent = state.toneChroma.toFixed(2);
+            $("exact").checked = state.exact;
+            $("exact-fade").value = state.exactFade;
+            $("exact-fade").disabled = !state.exact;
+            $("exact-fade-value").textContent = `${state.exactFade}°`;
+            for (const [method, { title }] of Object.entries(cards)) {
+                title.title = METHODS[method].description + (state.exact ? "\n\nExact variant: the original at the default color, blending into this method as the hue moves away." : "");
+            }
+            $("hue").style.background = sliderTrack(t => okhslToRgb(t, saturation, lightness));
+            $("saturation").style.background = sliderTrack(t => okhslToRgb(hue / 360, t, lightness));
+            $("lightness").style.background = sliderTrack(t => okhslToRgb(hue / 360, saturation, t));
+            if (state.mode === "gradient") {
+                $("target-swatch").style.background = gradientCss("135deg", state.stops);
+                $("target-label").textContent = "gradient";
+                if (document.activeElement !== $("hex")) $("hex").value = state.stops.join(" ");
+            } else {
+                const hex = rgbToHex(currentTarget().rgb);
+                $("target-swatch").style.background = hex;
+                $("target-label").textContent = "";
+                if (document.activeElement !== $("hex")) $("hex").value = hex;
+            }
+            $("hex").classList.remove("invalid");
+
+            const shoulderRgb = currentShoulderRgb();
+            const [shoulderH, shoulderS, shoulderL] = state.shoulderAuto ? rgbToOkhsl(...shoulderRgb) : [state.shoulderHue / 360, state.shoulderSaturation, state.shoulderLightness];
+            const shoulderHue = shoulderH === null ? hue : shoulderH * 360;
+            $("shoulder-auto").checked = state.shoulderAuto;
+            $("shoulder-hue").value = shoulderHue;
+            $("shoulder-saturation").value = shoulderS * 100;
+            $("shoulder-lightness").value = shoulderL * 100;
+            $("shoulder-hue-value").textContent = `${Math.round(shoulderHue)}°`;
+            $("shoulder-saturation-value").textContent = `${Math.round(shoulderS * 100)}%`;
+            $("shoulder-lightness-value").textContent = `${Math.round(shoulderL * 100)}%`;
+            $("shoulder-hue").style.background = sliderTrack(t => okhslToRgb(t, shoulderS, shoulderL));
+            $("shoulder-saturation").style.background = sliderTrack(t => okhslToRgb(shoulderHue / 360, t, shoulderL));
+            $("shoulder-lightness").style.background = sliderTrack(t => okhslToRgb(shoulderHue / 360, shoulderS, t));
+            $("shoulder-swatch").style.background = rgbToHex(shoulderRgb);
+            if (document.activeElement !== $("shoulder-hex")) $("shoulder-hex").value = rgbToHex(shoulderRgb);
+            $("shoulder-hex").classList.remove("invalid");
+            for (const button of document.querySelectorAll(".preset")) button.classList.toggle("active", button.dataset.preset === state.preset);
+        }
+
+        function render(source) {
+            const outputs = recolor(source.pixels, Object.keys(METHODS), currentTarget(), currentTone(), currentExact());
+            const canvas = Object.assign(document.createElement("canvas"), { width: source.size, height: source.size });
+            const ctx = canvas.getContext("2d");
+            for (const [method, data] of Object.entries(outputs)) {
+                ctx.putImageData(new ImageData(data, source.size, source.size), 0, 0);
+                const url = canvas.toDataURL();
+                for (const img of cards[method].pfps) img.src = url;
+            }
+            syncControls();
+        }
+
+        // The source of the render scheduled for the next frame, if any
+        let scheduledSource = null;
+        let fullRenderTimeout;
+        // dragging: render at DRAG_PREVIEW_SIZE now, and at PREVIEW_SIZE once the slider stops moving
+        function scheduleRender(dragging = false) {
+            clearTimeout(fullRenderTimeout);
+            if (dragging) fullRenderTimeout = setTimeout(() => scheduleRender(), FULL_RENDER_DELAY_MS);
+            const alreadyScheduled = scheduledSource !== null;
+            scheduledSource = dragging ? dragPreviewSource : previewSource;
+            if (alreadyScheduled) return;
+            requestAnimationFrame(() => {
+                const source = scheduledSource;
+                scheduledSource = null;
+                render(source);
+            });
+        }
+
+        function applyPreset(name) {
+            const preset = presets[name];
+            if (preset.okhsl) {
+                state.mode = "single";
+                ({ hue: state.hue, saturation: state.saturation, lightness: state.lightness } = preset.okhsl);
+            } else if (Array.isArray(preset.hex)) {
+                state.mode = "gradient";
+                state.stops = preset.hex;
+                gradient = makeGradient(preset.hex);
+            } else {
+                setSingleColor(hexToRgb(preset.hex));
+            }
+            if (preset.shoulder) setShoulderColor(hexToRgb(preset.shoulder));
+            else state.shoulderAuto = true;
+            state.toneLightness = preset.lightness ?? 1;
+            state.toneChroma = preset.chroma ?? 1;
+            state.preset = name;
+            scheduleRender();
+        }
+
+        function setSingleColor(rgb) {
+            const [h, s, l] = rgbToOkhsl(...rgb);
+            state.mode = "single";
+            // Grays have no hue, keep the current one
+            if (h !== null) state.hue = h * 360;
+            state.saturation = s;
+            state.lightness = l;
+        }
+
+        async function exportMethod(method, button) {
+            const label = button.textContent;
+            button.disabled = true;
+            button.textContent = "Exporting…";
+            // Let the label repaint before blocking the main thread
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            try {
+                const data = recolor(fullSource.pixels, [method], currentTarget(), currentTone(), currentExact())[method];
+                const canvas = Object.assign(document.createElement("canvas"), { width: fullSource.size, height: fullSource.size });
+                canvas.getContext("2d").putImageData(new ImageData(data, fullSource.size, fullSource.size), 0, 0);
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+                const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: exportName(method) });
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+            } finally {
+                button.disabled = false;
+                button.textContent = label;
+            }
+        }
+
+        // Returns the card's { pfps: [img], title: h3 }
+        function makeCard(title, description, exportable) {
+            const card = Object.assign(document.createElement("div"), { className: "card" });
+            const heading = Object.assign(document.createElement("h3"), { textContent: title, title: description });
+            card.append(heading);
+            // Sizes from biggest to smallest, each with both decoration variants on top (the CSS shows one of them)
+            const previews = Object.assign(document.createElement("div"), { className: "previews" });
+            const pfps = DISPLAY_SIZES.map(size => {
+                const avatar = Object.assign(document.createElement("div"), { className: "avatar" });
+                avatar.style.width = avatar.style.height = `${size}px`;
+                const pfp = Object.assign(document.createElement("img"), { className: "pfp", alt: `${title} at ${size}px` });
+                avatar.append(pfp);
+                for (const variant of DECORATION_VARIANTS) {
+                    const decoration = Object.assign(document.createElement("img"), { className: `decoration ${variant}`, alt: "" });
+                    decoration.dataset.variant = variant;
+                    decoration.style.width = decoration.style.height = `${DECORATION_SCALE * 100}%`;
+                    decoration.style.left = decoration.style.top = `${(1 - DECORATION_SCALE) / 2 * 100}%`;
+                    avatar.append(decoration);
+                }
+                previews.append(avatar);
+                return pfp;
+            });
+            card.append(previews);
+            if (exportable) {
+                const button = Object.assign(document.createElement("button"), { textContent: `Export ${fullSource.size}px` });
+                button.addEventListener("click", () => exportMethod(title, button));
+                card.append(button);
+            }
+            $("methods").append(card);
+            return { pfps, title: heading };
+        }
+
+        const decorationUrl = (id, variant) => `https://cdn.discordapp.com/media/v1/collectibles-shop/${id}/${variant}`;
+
+        function updateDecoration() {
+            const value = $("decoration").value.trim(), enabled = $("decoration-enabled").checked;
+            localStorage.setItem(DECORATION_STORAGE_KEY, value);
+            localStorage.setItem(DECORATION_ENABLED_STORAGE_KEY, String(enabled));
+            const match = value.match(/^(\d+)$|collectibles-shop\/(\d+)/);
+            $("decoration").classList.toggle("invalid", value !== "" && !match);
+            $("decoration-error").textContent = "";
+            const id = match ? match[1] ?? match[2] : null;
+            // The CSS hides the decorations unless the body is .decorated
+            document.body.classList.toggle("decorated", enabled && id !== null);
+            for (const img of document.querySelectorAll("img.decoration")) {
+                if (id) img.src = decorationUrl(id, img.dataset.variant);
+                else img.removeAttribute("src");
+            }
+            if (!enabled || !id) return;
+            // Check each URL once, rather than through the dozens of decoration imgs
+            for (const variant of ["static", "animated"]) {
+                const probe = new Image();
+                probe.addEventListener("error", () => $("decoration-error").textContent += `Couldn't load ${probe.src}\n`);
+                probe.src = decorationUrl(id, variant);
+            }
+        }
+
+        function buildUi() {
+            $("methods").style.gridTemplateColumns = `repeat(${1 + Object.keys(METHODS).length}, minmax(max-content, 1fr))`;
+            for (const img of makeCard("original", "The source pfp.", false).pfps) img.src = previewSource.dataUrl;
+            for (const [method, { description }] of Object.entries(METHODS)) cards[method] = makeCard(method, description, true);
+
+            for (const [name, preset] of Object.entries(presets)) {
+                const button = Object.assign(document.createElement("button"), { className: "preset", title: name });
+                button.dataset.preset = name;
+                const swatch = Object.assign(document.createElement("span"), { className: "swatch" });
+                swatch.style.background = Array.isArray(preset.hex) ? gradientCss("135deg", preset.hex) : preset.hex;
+                button.append(swatch, name.replaceAll("_", " "));
+                button.addEventListener("click", () => applyPreset(name));
+                $("presets").append(button);
+            }
+
+            for (const [id, key, scale] of [["hue", "hue", 1], ["saturation", "saturation", 100], ["lightness", "lightness", 100]]) {
+                $(id).addEventListener("input", () => {
+                    state[key] = $(id).valueAsNumber / scale;
+                    state.mode = "single";
+                    state.preset = null;
+                    scheduleRender(true);
+                });
+            }
+            for (const [id, key] of [["tone-lightness", "toneLightness"], ["tone-chroma", "toneChroma"]]) {
+                $(id).addEventListener("input", () => {
+                    state[key] = $(id).valueAsNumber;
+                    state.preset = null;
+                    scheduleRender(true);
+                });
+            }
+            // The sliders show the auto shoulder while on auto, so reading all three takes over from it
+            for (const id of ["shoulder-hue", "shoulder-saturation", "shoulder-lightness"]) {
+                $(id).addEventListener("input", () => {
+                    state.shoulderAuto = false;
+                    state.shoulderHue = $("shoulder-hue").valueAsNumber;
+                    state.shoulderSaturation = $("shoulder-saturation").valueAsNumber / 100;
+                    state.shoulderLightness = $("shoulder-lightness").valueAsNumber / 100;
+                    state.preset = null;
+                    scheduleRender(true);
+                });
+            }
+            $("shoulder-auto").addEventListener("change", () => {
+                if ($("shoulder-auto").checked) state.shoulderAuto = true;
+                else setShoulderColor(currentShoulderRgb());
+                state.preset = null;
+                scheduleRender();
+            });
+            $("shoulder-hex").addEventListener("change", () => {
+                const match = $("shoulder-hex").value.trim().match(/^#?([0-9a-f]{6})$/i);
+                if (!match) {
+                    $("shoulder-hex").classList.add("invalid");
+                    return;
+                }
+                setShoulderColor(hexToRgb("#" + match[1]));
+                state.preset = null;
+                scheduleRender();
+            });
+            $("exact").addEventListener("change", () => {
+                state.exact = $("exact").checked;
+                scheduleRender();
+            });
+            $("exact-fade").addEventListener("input", () => {
+                state.exactFade = $("exact-fade").valueAsNumber;
+                scheduleRender(true);
+            });
+            $("hex").addEventListener("change", () => {
+                const match = $("hex").value.trim().match(/^#?([0-9a-f]{6})$/i);
+                if (!match) {
+                    $("hex").classList.add("invalid");
+                    return;
+                }
+                setSingleColor(hexToRgb("#" + match[1]));
+                state.preset = null;
+                scheduleRender();
+            });
+            $("decoration").value = localStorage.getItem(DECORATION_STORAGE_KEY) ?? DEFAULT_DECORATION;
+            $("decoration-enabled").checked = (localStorage.getItem(DECORATION_ENABLED_STORAGE_KEY) ?? "true") === "true";
+            $("decoration").addEventListener("change", updateDecoration);
+            $("decoration-enabled").addEventListener("change", updateDecoration);
+            updateDecoration();
+        }
+
+        async function main() {
+            const image = new Image();
+            image.src = SOURCE_PNG;
+            await image.decode();
+            if (image.naturalWidth !== image.naturalHeight) throw new Error(`The pfp must be square, got ${image.naturalWidth}x${image.naturalHeight}`);
+            fullSource = loadSource(image, image.naturalWidth);
+            sourceStats = sourceStatistics(fullSource.pixels);
+            previewSource = loadSource(image, PREVIEW_SIZE);
+            dragPreviewSource = loadSource(image, DRAG_PREVIEW_SIZE);
+            defaultOkhsl = { hue: sourceStats.meanHue, saturation: DEFAULT_PRESET_SATURATION, lightness: DEFAULT_PRESET_LIGHTNESS };
+            presets = allPresets();
+            buildUi();
+            applyPreset(DEFAULT_PRESET in presets ? DEFAULT_PRESET : Object.keys(presets)[0]);
+        }
+
+        main();
+    </script>
+</body>
+
+</html>
